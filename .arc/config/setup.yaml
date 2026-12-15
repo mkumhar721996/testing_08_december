@@ -4,12 +4,12 @@ components:
     e2e_command: cd services/api && uv run --no-sync --offline pytest tests/e2e
     test_command: cd services/api && uv run --no-sync --offline pytest tests/unit
     build_command: cd services/api && sh scripts/build.sh
-    start_command: cd services/api && uv run --no-sync --offline uvicorn app.main:app
-      --host {host} --port {port}
+    start_command: cd services/api && uv run --no-sync --offline uvicorn app.main:app --host {host} --port {port}
     port_env: COMP_CORE_API_PORT
     base_port: 8000
     ready_check:
       url: http://localhost:{port}/
+    install_command: cd services/api && uv add {requirement}
   comp_web_app:
     mode: local
     e2e_command: cd apps/web && npm run e2e
@@ -22,11 +22,12 @@ components:
     ready_check:
       url: http://localhost:{port}/
     primary: true
+    install_command: cd apps/web && npm install {name}@{version}
 commands:
-  test: (cd services/api && uv run --no-sync --offline pytest tests/unit) && (cd apps/web
-    && npm test)
+  test: (cd services/api && uv run --no-sync --offline pytest tests/unit) && (cd apps/web && npm test)
   build: (cd services/api && sh scripts/build.sh) && (cd apps/web && npm run build)
   devloop: cd apps/web && npm run devloop
+  test_fast_args: --lf --no-header
 ui_tests:
   framework: playwright
   command: cd apps/web && npx --no-install playwright test
@@ -34,3 +35,6 @@ setup_command: (cd apps/web && npm ci) && (cd services/api && uv sync)
 toolchain:
   node: '22'
   python: '3.12'
+package_install_commands:
+  npm: npm install {name}@{version}
+  uv: uv add {requirement}
