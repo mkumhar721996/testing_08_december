@@ -1,0 +1,42 @@
+import { useCallback, useEffect, useState } from 'react'
+import { fetchMenu } from './menuApi'
+import type { MenuFilter, MenuResponse } from './types'
+
+export type MenuStatus = 'loading' | 'ready' | 'error'
+
+export function useMenu() {
+  const [filter, setFilter] = useState<MenuFilter>({ q: '', category: null })
+  const [status, setStatus] = useState<MenuStatus>('loading')
+  const [data, setData] = useState<MenuResponse | null>(null)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchMenu(filter, controller.signal)
+      .then((result) => {
+        setData(result)
+        setStatus('ready')
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        console.error(error)
+        setStatus('error')
+      })
+    return () => controller.abort()
+  }, [filter, attempt])
+
+  const retry = useCallback(() => {
+    setStatus('loading')
+    setAttempt((n) => n + 1)
+  }, [])
+
+  return {
+    filter,
+    setQuery: (q: string) => setFilter((f) => ({ ...f, q })),
+    setCategory: (category: string | null) => setFilter((f) => ({ ...f, category })),
+    clear: () => setFilter({ q: '', category: null }),
+    status,
+    data,
+    retry,
+  }
+}
