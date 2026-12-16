@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchMenu } from './menuApi'
 import type { MenuFilter, MenuResponse } from './types'
 
+const SEARCH_DEBOUNCE_MS = 250
+
 export type MenuStatus = 'loading' | 'ready' | 'error'
 
 export function useMenu() {
@@ -10,9 +12,17 @@ export function useMenu() {
   const [data, setData] = useState<MenuResponse | null>(null)
   const [attempt, setAttempt] = useState(0)
 
+  const [debouncedQ, setDebouncedQ] = useState(filter.q)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQ(filter.q), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [filter.q])
+
+  const category = filter.category
   useEffect(() => {
     const controller = new AbortController()
-    fetchMenu(filter, controller.signal)
+    fetchMenu({ q: debouncedQ, category }, controller.signal)
       .then((result) => {
         setData(result)
         setStatus('ready')
@@ -23,7 +33,7 @@ export function useMenu() {
         setStatus('error')
       })
     return () => controller.abort()
-  }, [filter, attempt])
+  }, [debouncedQ, category, attempt])
 
   const retry = useCallback(() => {
     setStatus('loading')

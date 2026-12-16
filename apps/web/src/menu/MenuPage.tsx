@@ -18,7 +18,7 @@ function LoadingState() {
     </div>
   )
   return (
-    <div className="page-body" role="status" aria-label="Loading the menu">
+    <div className="page-body" role="group" aria-busy="true" aria-label="Loading the menu">
       <div className="skeleton sk-toolbar" />
       <div className="category">
         <div className="skeleton sk-heading" />

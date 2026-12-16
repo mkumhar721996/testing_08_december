@@ -86,6 +86,8 @@ describe('MenuPage', () => {
     await screen.findByText('Caesar Salad')
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search the menu' }), 'gherita')
     await waitFor(() => expect(urls()).toContain('/api/menu?q=gherita'))
+    await waitFor(() => expect(screen.queryByText('Caesar Salad')).not.toBeInTheDocument())
+    expect(screen.getByText('Margherita Pizza')).toBeInTheDocument()
   })
 
   it('combines name and category (AC7)', async () => {
@@ -129,7 +131,7 @@ describe('MenuPage', () => {
   it('shows a loading state while the menu is pending', () => {
     fetchMock.mockReturnValue(new Promise(() => {}))
     render(<MenuPage />)
-    expect(screen.getByRole('status', { name: 'Loading the menu' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Loading the menu' })).toBeInTheDocument()
   })
 
   it('shows the empty-menu state', async () => {
