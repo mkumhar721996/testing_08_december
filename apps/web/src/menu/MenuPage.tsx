@@ -39,10 +39,11 @@ function countText(data: MenuResponse, shown: number, filtered: boolean) {
 }
 
 export default function MenuPage() {
-  const { filter, setQuery, setCategory, clear, status, data, retry } = useMenu()
+  const { filter, appliedQ, setQuery, setCategory, clear, status, data, retry } = useMenu()
   const searchRef = useRef<HTMLInputElement>(null)
 
-  const query = filter.q.trim()
+  // Text and count describe the data on screen, which follows the debounced query.
+  const query = appliedQ.trim()
   const filtered = query !== '' || filter.category !== null
 
   const clearAndFocus = () => {

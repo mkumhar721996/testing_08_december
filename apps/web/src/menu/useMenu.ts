@@ -44,7 +44,11 @@ export function useMenu() {
     filter,
     setQuery: (q: string) => setFilter((f) => ({ ...f, q })),
     setCategory: (category: string | null) => setFilter((f) => ({ ...f, category })),
-    clear: () => setFilter({ q: '', category: null }),
+    clear: () => {
+      setFilter({ q: '', category: null })
+      setDebouncedQ('')
+    },
+    appliedQ: debouncedQ,
     status,
     data,
     retry,
