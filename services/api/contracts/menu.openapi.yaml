@@ -1,0 +1,65 @@
+openapi: 3.1.0
+info:
+  title: Core API menu
+  version: 1.0.0
+paths:
+  /api/menu:
+    get:
+      summary: Browse the menu, optionally narrowed by name and category (public, no sign-in)
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive part of an item name.
+          schema: { type: string, maxLength: 100 }
+        - name: category
+          in: query
+          required: false
+          description: Category id. An unknown id returns no sections.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Categories, matching items grouped by category, and the unfiltered item count.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [categories, sections, total_count]
+                properties:
+                  categories:
+                    type: array
+                    items: { $ref: "#/components/schemas/Category" }
+                  sections:
+                    type: array
+                    items:
+                      type: object
+                      required: [category, items]
+                      properties:
+                        category: { $ref: "#/components/schemas/Category" }
+                        items:
+                          type: array
+                          items: { $ref: "#/components/schemas/MenuItem" }
+                  total_count: { type: integer }
+        "422":
+          description: q is longer than 100 characters.
+components:
+  schemas:
+    Category:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    MenuItem:
+      type: object
+      required: [id, name, description, price_cents, sold_out, photo_url, allergens]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        price_cents: { type: integer }
+        sold_out: { type: boolean }
+        photo_url: { type: [string, "null"] }
+        allergens:
+          type: array
+          items: { type: string }
