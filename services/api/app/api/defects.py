@@ -9,6 +9,8 @@ from app.db import get_session
 from app.models import User
 from app.schemas import DefectOut, ProjectOut, UserOut
 from app.services.defects import (
+    MAX_ATTACHMENT_BYTES,
+    MAX_ATTACHMENTS,
     DefectRuleError,
     IncomingFile,
     NotProjectMember,
@@ -17,6 +19,31 @@ from app.services.defects import (
 )
 
 router = APIRouter()
+
+READ_CHUNK_BYTES = 64 * 1024
+
+
+async def _read_capped(f: UploadFile) -> bytes:
+    """Read at most MAX_ATTACHMENT_BYTES + 1 bytes: enough for the rule check to flag an oversized file."""
+    limit = MAX_ATTACHMENT_BYTES + 1
+    buf = bytearray()
+    while len(buf) < limit:
+        chunk = await f.read(min(READ_CHUNK_BYTES, limit - len(buf)))
+        if not chunk:
+            break
+        buf.extend(chunk)
+    return bytes(buf)
+
+
+def _too_many_files() -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content={
+            "errors": [
+                {"field": "files", "message": f"A defect holds up to {MAX_ATTACHMENTS} files."}
+            ]
+        },
+    )
 
 
 @router.post("/projects/{project_id}/defects", status_code=201, response_model=DefectOut)
@@ -32,10 +59,12 @@ async def log_defect(
     files: Annotated[list[UploadFile] | None, File()] = None,
 ):
     # Unknown form fields (priority, reporter) are never read.
+    named = [f for f in files or [] if f.filename]
+    if len(named) > MAX_ATTACHMENTS:
+        return _too_many_files()
     incoming = [
-        IncomingFile(f.filename or "", f.content_type or "", await f.read())
-        for f in files or []
-        if f.filename
+        IncomingFile(f.filename or "", f.content_type or "", await _read_capped(f))
+        for f in named
     ]
     try:
         defect = create_defect(

@@ -66,3 +66,41 @@ class TestDefectAttachments:
         assert r.status_code == 422
         assert any(e["field"] == "files" for e in r.json()["errors"])
         assert count_defects(session) == 0
+
+
+class TestUploadsAreReadWithinTheLimits:
+    def test_oversized_file_is_never_buffered_past_the_limit(
+        self, client, session, member_project, monkeypatch
+    ):
+        from starlette.datastructures import UploadFile
+
+        read_sizes = []
+        original = UploadFile.read
+
+        async def spy(self, size=-1):
+            read_sizes.append(size)
+            return await original(self, size)
+
+        monkeypatch.setattr(UploadFile, "read", spy)
+        r = post(client, member_project, [log_file(size=MB10 + 5000)])
+        assert r.status_code == 422
+        assert read_sizes and all(0 < s <= MB10 + 1 for s in read_sizes)
+        assert count_defects(session) == 0
+
+    def test_too_many_files_are_rejected_without_reading_any(
+        self, client, session, member_project, monkeypatch
+    ):
+        from starlette.datastructures import UploadFile
+
+        reads = []
+        original = UploadFile.read
+
+        async def spy(self, size=-1):
+            reads.append(size)
+            return await original(self, size)
+
+        monkeypatch.setattr(UploadFile, "read", spy)
+        r = post(client, member_project, [log_file(f"{i}.log") for i in range(6)])
+        assert r.status_code == 422
+        assert reads == []
+        assert count_defects(session) == 0
