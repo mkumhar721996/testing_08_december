@@ -1,0 +1,113 @@
+openapi: 3.1.0
+info:
+  title: comp_core_api
+  version: 0.1.0
+paths:
+  /me:
+    get:
+      summary: The signed-in user
+      parameters:
+        - $ref: '#/components/parameters/XUserId'
+      responses:
+        '200':
+          description: The caller
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Person' }
+        '401': { description: Not signed in }
+  /projects:
+    get:
+      summary: Projects the caller is a member of
+      parameters:
+        - $ref: '#/components/parameters/XUserId'
+      responses:
+        '200':
+          description: Member projects only
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Project' }
+        '401': { description: Not signed in }
+  /projects/{project_id}/defects:
+    post:
+      summary: Log a defect
+      parameters:
+        - { name: project_id, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/XUserId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, description, severity]
+              properties:
+                title: { type: string, maxLength: 255 }
+                description: { type: string, maxLength: 10000 }
+                severity: { type: string, enum: [Critical, High, Medium, Low] }
+                steps: { type: string }
+                environment: { type: string }
+                files:
+                  type: array
+                  maxItems: 5
+                  description: PNG, JPG, PDF, plain-text or log files, up to 10 MB each.
+                  items: { type: string, format: binary }
+      responses:
+        '201':
+          description: Defect logged; priority is null until a Manager sets it
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Defect' }
+        '401': { description: Not signed in }
+        '403': { description: The caller is not a member of the project }
+        '404': { description: Unknown project }
+        '422':
+          description: A rule failed; nothing was stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [errors]
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      required: [field, message]
+                      properties:
+                        field: { type: string }
+                        message: { type: string }
+components:
+  parameters:
+    XUserId:
+      name: X-User-Id
+      in: header
+      required: false
+      description: Temporary identity seam, honoured only when API_ALLOW_HEADER_AUTH is set.
+      schema: { type: string }
+  schemas:
+    Person:
+      type: object
+      required: [id, display_name]
+      properties:
+        id: { type: string }
+        display_name: { type: string }
+    Project:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    Defect:
+      type: object
+      required: [id, project, title, severity, reporter, priority, attachment_count, created_at]
+      properties:
+        id: { type: string }
+        project: { $ref: '#/components/schemas/Project' }
+        title: { type: string }
+        severity: { type: string, enum: [Critical, High, Medium, Low] }
+        reporter: { $ref: '#/components/schemas/Person' }
+        priority: { type: [string, 'null'] }
+        attachment_count: { type: integer }
+        created_at: { type: string, format: date-time }
