@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 class TaskIn(BaseModel):
     title: str = Field(min_length=1)
-    days_after_start: StrictInt = Field(ge=0)
+    days_after_start: StrictInt = Field(ge=0, le=36500)
 
     model_config = ConfigDict(str_strip_whitespace=True)
 

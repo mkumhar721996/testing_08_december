@@ -20,6 +20,7 @@ beforeEach(() => {
   fetchMock = vi.fn(() => respond({ ...existing }, 201))
   vi.stubGlobal('fetch', fetchMock)
   onSaved.mockClear()
+  onCancel.mockClear()
 })
 
 afterEach(() => {
@@ -64,10 +65,17 @@ describe('TemplateEditor', () => {
     })
   })
 
+  it('shows an error with retry when the template cannot be loaded', async () => {
+    fetchMock.mockImplementationOnce(() => Promise.reject(new Error('down')))
+    fetchMock.mockImplementation(() => respond(existing))
+    render(<TemplateEditor id={4} onSaved={onSaved} onCancel={onCancel} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded')
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByDisplayValue('Ship equipment')).toBeInTheDocument()
+  })
+
   it('edits an existing template and saves with PUT', async () => {
-    fetchMock.mockImplementation((_u: string, init?: RequestInit) =>
-      respond(existing, init?.method === 'PUT' ? 200 : 200),
-    )
+    fetchMock.mockImplementation(() => respond(existing))
     render(<TemplateEditor id={4} onSaved={onSaved} onCancel={onCancel} />)
     expect(await screen.findByDisplayValue('Ship equipment')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Days after start date'), { target: { value: '9' } })

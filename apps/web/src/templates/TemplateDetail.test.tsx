@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import TemplateDetail from './TemplateDetail'
 
@@ -21,6 +21,8 @@ afterEach(() => {
 })
 
 describe('TemplateDetail', () => {
+  beforeEach(() => vi.clearAllMocks())
+
   it('shows each task with its due date and the assigned-tasks note', async () => {
     vi.stubGlobal(
       'fetch',
@@ -49,5 +51,9 @@ describe('TemplateDetail', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('3 tasks')
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete template' })[1])
     await waitFor(() => expect(props.onDeleted).toHaveBeenCalled())
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/onboarding-templates/1',
+      expect.objectContaining({ method: 'DELETE' }),
+    )
   })
 })

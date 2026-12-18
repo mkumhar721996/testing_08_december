@@ -13,6 +13,7 @@ export function dayError(value: string): string {
   if (!/^-?\d+(\.\d+)?$/.test(v)) return 'Use a whole number of days, for example 3.'
   if (v.includes('.')) return `${v} is not a whole number. Use 1 or 2, not 1.5.`
   if (Number(v) < 0) return 'Use 0 or more. A task cannot be due before the start date.'
+  if (Number(v) > 36500) return 'Use 36500 or fewer days.'
   return ''
 }
 

@@ -23,6 +23,8 @@ export default function TemplateEditor({ id, onSaved, onCancel }: Props) {
   const [loaded, setLoaded] = useState(id === undefined)
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const formRef = useRef<HTMLFormElement>(null)
   const focusInvalid = useRef(false)
   const focusLast = useRef(false)
@@ -37,9 +39,9 @@ export default function TemplateEditor({ id, onSaved, onCancel }: Props) {
         })
         setLoaded(true)
       },
-      () => setSaveFailed(true),
+      () => setLoadFailed(true),
     )
-  }, [id])
+  }, [id, attempt])
 
   useEffect(() => {
     if (focusInvalid.current) {
@@ -111,7 +113,29 @@ export default function TemplateEditor({ id, onSaved, onCancel }: Props) {
         </div>
       </div>
       <div className="page-body form-page">
-        {!loaded ? (
+        {loadFailed ? (
+          <div className="alert alert-danger" role="alert">
+            <div className="stack stack-sm">
+              <strong>Template could not be loaded</strong>
+              <span>Check your connection and try again.</span>
+              <div className="cluster">
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  onClick={() => {
+                    setLoadFailed(false)
+                    setAttempt((n) => n + 1)
+                  }}
+                >
+                  Retry
+                </button>
+                <button className="btn btn-ghost" type="button" onClick={onCancel}>
+                  Back to templates
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : !loaded ? (
           <div className="stack stack-sm" aria-busy="true">
             <span className="text-muted" role="status">
               Loading template…

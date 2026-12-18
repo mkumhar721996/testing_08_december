@@ -73,7 +73,7 @@ components:
       required: [title, days_after_start]
       properties:
         title: { type: string, minLength: 1 }
-        days_after_start: { type: integer, minimum: 0 }
+        days_after_start: { type: integer, minimum: 0, maximum: 36500 }
     TemplateIn:
       type: object
       required: [name, tasks]
