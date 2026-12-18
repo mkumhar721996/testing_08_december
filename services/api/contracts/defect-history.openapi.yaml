@@ -1,0 +1,63 @@
+openapi: 3.1.0
+info:
+  title: Core API defect history
+  version: 1.0.0
+paths:
+  /defects/{defect_id}/history:
+    get:
+      summary: Change history of a defect, newest first (project members only)
+      parameters:
+        - {name: defect_id, in: path, required: true, schema: {type: integer}}
+      responses:
+        "200":
+          description: History entries, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/HistoryEntry"}
+        "401": {description: Not signed in}
+        "404": {description: Caller is not a member of the defect's project}
+  /defects/{defect_id}/status:
+    post:
+      summary: Change a defect's status; Rejected and Reopened require a reason
+      parameters:
+        - {name: defect_id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: string}
+                reason: {type: [string, "null"]}
+      responses:
+        "200":
+          description: The recorded status entry
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/HistoryEntry"}
+        "401": {description: Not signed in}
+        "404": {description: Caller is not a member of the defect's project}
+        "422": {description: "reason_required; the status is unchanged"}
+components:
+  schemas:
+    HistoryEntry:
+      type: object
+      required: [id, kind, field, old_value, new_value, reason, actor, created_at]
+      properties:
+        id: {type: integer}
+        kind: {type: string, enum: [field, status]}
+        field: {type: string}
+        old_value: {type: [string, "null"]}
+        new_value: {type: [string, "null"]}
+        reason: {type: [string, "null"]}
+        actor:
+          type: object
+          required: [id, name]
+          properties:
+            id: {type: integer}
+            name: {type: string}
+        created_at: {type: string, format: date-time}
