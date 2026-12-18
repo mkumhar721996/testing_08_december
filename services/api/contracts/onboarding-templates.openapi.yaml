@@ -1,0 +1,105 @@
+openapi: 3.1.0
+info:
+  title: Core API - onboarding templates
+  version: 1.0.0
+paths:
+  /onboarding-templates:
+    get:
+      summary: List templates with task count and due-date range
+      responses:
+        "200":
+          description: Templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TemplateSummary" }
+    post:
+      summary: Create a template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateIn" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Template" }
+        "422":
+          description: Validation failed; nothing is saved
+  /onboarding-templates/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      summary: Read a template
+      responses:
+        "200":
+          description: Template
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Template" }
+        "404":
+          description: Unknown template
+    put:
+      summary: Replace the name and the whole ordered task list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateIn" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Template" }
+        "404":
+          description: Unknown template
+        "422":
+          description: Validation failed; nothing is saved
+    delete:
+      summary: Delete a template; tasks already assigned to hires are not changed
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Unknown template
+components:
+  schemas:
+    TaskIn:
+      type: object
+      required: [title, days_after_start]
+      properties:
+        title: { type: string, minLength: 1 }
+        days_after_start: { type: integer, minimum: 0 }
+    TemplateIn:
+      type: object
+      required: [name, tasks]
+      properties:
+        name: { type: string, minLength: 1 }
+        tasks:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/TaskIn" }
+    Template:
+      type: object
+      required: [id, name, updated_at, tasks]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        updated_at: { type: string, format: date-time }
+        tasks:
+          type: array
+          items: { $ref: "#/components/schemas/TaskIn" }
+    TemplateSummary:
+      type: object
+      required: [id, name, task_count, min_days, max_days, updated_at]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        task_count: { type: integer }
+        min_days: { type: [integer, "null"] }
+        max_days: { type: [integer, "null"] }
+        updated_at: { type: string, format: date-time }
