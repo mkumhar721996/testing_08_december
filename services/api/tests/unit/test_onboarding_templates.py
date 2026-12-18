@@ -95,22 +95,24 @@ def test_no_table_references_template_tables():
 
 
 def test_delete_template_leaves_other_rows(client, engine):
+    id_ = client.post(URL, json=body(task("Sign contract", 0))).json()["id"]
     scratch = Table(
         "scratch_assigned",
         MetaData(),
         Column("id", Integer, primary_key=True),
+        Column("template_id", Integer),  # plain column, deliberately no FK
         Column("title", String),
         Column("days", Integer),
     )
     scratch.create(engine)
     with Session(engine) as s:
-        s.execute(insert(scratch).values(title="Sign contract", days=0))
+        s.execute(insert(scratch).values(template_id=id_, title="Sign contract", days=0))
         s.commit()
-    id_ = client.post(URL, json=body(task("Sign contract", 0))).json()["id"]
-    client.put(f"{URL}/{id_}", json=body(task("Changed", 5)))
-    client.delete(f"{URL}/{id_}")
+    assert client.put(f"{URL}/{id_}", json=body(task("Changed", 5))).status_code == 200
+    assert client.delete(f"{URL}/{id_}").status_code == 204
     with Session(engine) as s:
-        assert s.execute(select(scratch.c.title, scratch.c.days)).all() == [("Sign contract", 0)]
+        rows = s.execute(select(scratch.c.template_id, scratch.c.title, scratch.c.days)).all()
+    assert rows == [(id_, "Sign contract", 0)]
 
 
 def test_missing_days_rejected(client):
