@@ -1,0 +1,107 @@
+openapi: 3.1.0
+info:
+  title: comp_core_api
+  version: 0.1.0
+paths:
+  /projects:
+    get:
+      summary: The signed-in user's projects
+      responses:
+        "200":
+          description: Projects the caller is a member of
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Project" }
+        "401": { description: Not signed in }
+  /projects/{project_id}/defects:
+    get:
+      summary: Defects of a project, newest first, 20 per page (members only)
+      parameters:
+        - { name: project_id, in: path, required: true, schema: { type: integer } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        "200":
+          description: One page of defects ordered by created_at then id, descending
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DefectPage" }
+        "401": { description: Not signed in }
+        "403": { description: "Caller is not a member; body is {detail: not_a_member} and carries no defect data" }
+        "404": { description: Unknown project }
+        "422": { description: Invalid page }
+  /defects/{defect_id}:
+    get:
+      summary: One defect with all its details (members of its project only)
+      parameters:
+        - { name: defect_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The defect
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DefectDetail" }
+        "401": { description: Not signed in }
+        "403": { description: "Caller is not a member of the defect's project; body is {detail: not_a_member}" }
+        "404": { description: Unknown defect }
+components:
+  schemas:
+    Project:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    Person:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    DefectSummary:
+      type: object
+      required: [id, key, title, severity, status, reporter, assignee, created_at]
+      properties:
+        id: { type: integer }
+        key: { type: string, description: "DEF-{id}" }
+        title: { type: string }
+        severity: { type: string }
+        status: { type: string }
+        reporter: { $ref: "#/components/schemas/Person" }
+        assignee:
+          oneOf:
+            - { $ref: "#/components/schemas/Person" }
+            - { type: "null" }
+        created_at: { type: string, format: date-time, description: Date logged (UTC) }
+    DefectPage:
+      type: object
+      required: [items, page, page_size, total, total_pages]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DefectSummary" }
+        page: { type: integer }
+        page_size: { type: integer, const: 20 }
+        total: { type: integer }
+        total_pages: { type: integer }
+    DefectDetail:
+      allOf:
+        - { $ref: "#/components/schemas/DefectSummary" }
+        - type: object
+          required: [description, priority, steps_to_reproduce, environment, project, attachments]
+          properties:
+            description: { type: string }
+            priority: { type: [string, "null"] }
+            steps_to_reproduce: { type: [string, "null"] }
+            environment: { type: [string, "null"] }
+            project: { $ref: "#/components/schemas/Project" }
+            attachments:
+              type: array
+              items:
+                type: object
+                required: [id, filename, size_bytes]
+                properties:
+                  id: { type: integer }
+                  filename: { type: string }
+                  size_bytes: { type: integer }
