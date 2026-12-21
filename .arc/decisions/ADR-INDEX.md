@@ -11,3 +11,4 @@ One line per decision — the rule, not the reasoning. Read the full ADR (`.arc/
 | ADR-0003 | component | accepted | Only the Core API reads or writes the Relational Database. |
 | ADR-0004 | deployment_target | accepted | Deploy every component as a locally runnable or dev environment build with no cloud-provider-specific services. |
 | ADR-0005 | cross_cutting | accepted | Store passwords only as salted hashes in the Relational Database and verify them only in the Core API. |
+| ADR-0006 | cross_cutting | accepted | The Core API keeps a user signed in with a server-side session row in the Relational Database. The Web App holds only an opaque session identifier, and the API looks it up on every request. |
